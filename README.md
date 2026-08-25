@@ -15,8 +15,18 @@ Create one at https://console.anthropic.com/ (Settings → API Keys).
 ## 2. Set up Twilio
 
 1. Create an account at https://www.twilio.com/try-twilio and note your **Account SID** and **Auth Token** from the console dashboard.
-2. **Voice**: buy a Twilio phone number with voice capability (Phone Numbers → Buy a number).
-3. **WhatsApp**: for quick testing, use the [Twilio WhatsApp Sandbox](https://console.twilio.com/us1/develop/sms/try-it-out/whatsapp-learn) — you join it by sending a code from your own WhatsApp to the sandbox number. For production, you'll need to [register a WhatsApp Business sender](https://www.twilio.com/docs/whatsapp/self-sign-up) through Twilio, which goes through Meta's business verification.
+2. **Voice**: In the Console, go to **Products → Voice → Overview → Try out Voice** to get a trial phone number. You don't need to buy one to test — trial accounts get one automatically.
+3. **WhatsApp**: In the Console, go to **Products → Messaging → Try it out → Try out WhatsApp** and select **Inbound** to get a WhatsApp-enabled trial number. This is the current, non-legacy path — ignore older guides that point at the "WhatsApp Sandbox," which is being phased out in favor of this flow for trial accounts.
+
+### Free/trial account limits worth knowing before you test
+
+A brand-new trial account (no card on file) is fine for building and testing this end to end, but has real constraints:
+
+- **You can only message/call verified numbers.** Verify up to 5 personal numbers under Account → Verified Caller IDs. The number you signed up with is auto-verified. This only restricts *outbound-initiated* contact — a customer calling or messaging *in* to your trial number works from any number.
+- **WhatsApp replies must go through the REST API, not inline TwiML.** Twilio trial WhatsApp (and SMS) explicitly doesn't support returning TwiML XML directly from your webhook response — this project already does it the right way (acknowledges the webhook, then sends the reply via `messages.create`), so no changes needed there.
+- **Voice trial does support custom TwiML** returned directly from your webhook (unlike WhatsApp/SMS), including `<Connect><ConversationRelay>` — Twilio's trial free-unit tracker has a dedicated "Conversation Relay" allowance (30 minutes), so it's expected to work, just capped.
+- **30-day expiration** and capped free units (100 WhatsApp messages, 75 voice minutes, 30 ConversationRelay minutes). Upgrading (adding a payment method) removes these limits and grants a fresh batch of free units on top — no extra setup needed to switch from testing to production.
+- For production WhatsApp (custom sender name, no "via Twilio Sandbox" branding, no 5-recipient cap), you'll eventually need to [register a WhatsApp Business sender](https://www.twilio.com/docs/whatsapp/self-sign-up), which goes through Meta business verification — plan for that separately once you're past testing.
 
 ## 3. Configure the project
 
@@ -48,10 +58,10 @@ npm run dev
 ```
 
 In the Twilio Console:
-- **WhatsApp Sandbox** → set "WHEN A MESSAGE COMES IN" to `https://<your-ngrok-url>/webhooks/whatsapp` (POST).
-- **Your voice-enabled phone number** → set "A CALL COMES IN" to `https://<your-ngrok-url>/voice/incoming` (POST).
+- **WhatsApp**: on the **Try out WhatsApp** page, under **Auto-Reply settings**, choose **Custom** and set the webhook to `https://<your-ngrok-url>/webhooks/whatsapp`.
+- **Voice**: go to **Phone Numbers → Manage → Active Numbers**, click your trial number, and under **Voice Configuration** set "A call comes in" to `https://<your-ngrok-url>/voice/incoming` (POST). (If a persistent number isn't shown there yet, use **Try out Voice → Inbound → Custom** instead and paste the same URL.)
 
-Message the sandbox number on WhatsApp, or call your Twilio number, to test.
+Message the trial WhatsApp number from your verified phone, or call your Twilio number, to test.
 
 ## 5. Deploy
 
@@ -69,5 +79,5 @@ Point `PUBLIC_BASE_URL` at your real domain and update the two Twilio webhook UR
 - **Disclosure**: the system prompt (`src/claude/systemPrompt.ts`) requires the agent to honestly identify as an AI if a customer asks. Don't remove this — several jurisdictions (EU AI Act, California's bot disclosure law, etc.) legally require it for commercial bots, and it protects customer trust either way.
 - **Grounding**: the agent is instructed to look up facts via `search_faq` rather than improvise. Keep your FAQ data current — bad or missing answers turn into an angry customer being told something untrue by "the company."
 - **Escalation**: unhandled or sensitive requests call `escalate_to_human`, which currently just logs (`src/claude/tools.ts`). Wire `notifyHumanTeam` up to Slack, email, or your ticketing system before relying on this in production — right now nobody is actually notified.
-- **ConversationRelay is a fast-moving Twilio feature.** The WebSocket message shapes in `src/voice/relayServer.ts` reflect its behavior as of this writing — double-check them against [Twilio's current docs](https://www.twilio.com/docs/voice/twiml/connect/conversationrelay) before a production launch.
+- **ConversationRelay**: the TwiML shape and the `setup` message's `callSid` field in `src/voice/relayServer.ts` are confirmed against [Twilio's current docs](https://www.twilio.com/docs/voice/twiml/connect/conversationrelay). The `interrupt`/`dtmf` message handling is written from the documented shape but less exhaustively tested — if you extend those handlers, double check field names against the docs first, since this is a newer, still-evolving Twilio feature.
 - **Costs**: every message/call incurs Claude API usage, Twilio messaging/voice charges, and (for voice) Twilio's speech-to-text/text-to-speech usage. Test with a small budget before scaling up traffic.
