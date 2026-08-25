@@ -1,0 +1,26 @@
+[
+  {
+    "id": "hours",
+    "question": "What are your business hours?",
+    "answer": "We're open Sunday to Thursday, 9am to 6pm. We're closed on Fridays and Saturdays.",
+    "keywords": ["hours", "open", "close", "closing", "time", "when"]
+  },
+  {
+    "id": "shipping",
+    "question": "How long does shipping take?",
+    "answer": "Standard delivery takes 3 to 5 business days within the country. Express delivery takes 1 to 2 business days.",
+    "keywords": ["shipping", "delivery", "deliver", "arrive", "ship"]
+  },
+  {
+    "id": "returns",
+    "question": "What is your return policy?",
+    "answer": "You can return unused items in original packaging within 14 days of delivery for a full refund. Contact us with your order number to start a return.",
+    "keywords": ["return", "refund", "exchange", "money back"]
+  },
+  {
+    "id": "contact",
+    "question": "How can I reach a human agent?",
+    "answer": "I can connect you with a team member right away — just ask, and someone will follow up with you shortly.",
+    "keywords": ["human", "agent", "person", "representative", "talk to someone"]
+  }
+]
